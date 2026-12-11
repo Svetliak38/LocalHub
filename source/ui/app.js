@@ -1474,8 +1474,16 @@
     const sel = $('#course-select');
     if (!list.length) { sel.innerHTML = '<option>нет курсов</option>'; return; }
     const dirOf = (c) => {
+      if (c.direction) return c.direction;
       const id = String(c.id || '').replace(/^pilot-/, '');
-      return (id === 'start' || id === 'pilot-start' || /^module-\d+$/.test(id)) ? 'ИИ' : 'Другие';
+      if (id === 'start' || id === 'pilot-start' || /^module-\d+$/.test(id)) return 'ИИ';
+      if (id.startsWith('net')) return 'Сети';
+      if (id.startsWith('linux')) return 'Linux';
+      if (id.startsWith('web')) return 'Web';
+      if (id.startsWith('python')) return 'Python';
+      if (id.startsWith('english')) return 'English';
+      if (id.startsWith('security') || id.startsWith('forensics')) return 'ИБ';
+      return 'Прочее';
     };
     const groups = new Map();
     list.forEach((c) => {
@@ -1485,10 +1493,9 @@
     });
     const orderGroups = [...groups.keys()].sort((a, b) => (a === 'ИИ' ? -1 : b === 'ИИ' ? 1 : a.localeCompare(b, 'ru')));
     sel.innerHTML = orderGroups.map((g) =>
-      '<optgroup label="' + esc(g) + '">' + groups.get(g).map((c) => {
-        const stage = order[c.id] === undefined ? rank(c.id) : order[c.id];
-        return '<option value="' + esc(c.id) + '">' + stage + '. ' + esc(c.title) + '</option>';
-      }).join('') + '</optgroup>').join('');
+      '<optgroup label="' + esc(g) + '">' + groups.get(g).map((c, i) =>
+        '<option value="' + esc(c.id) + '">' + (i + 1) + '. ' + esc(c.title) + '</option>'
+      ).join('') + '</optgroup>').join('');
     const saved = (CFG.study || {}).course;
     sel.value = list.some((c) => c.id === saved) ? saved : list[0].id;
     const note = $('#course-note');
