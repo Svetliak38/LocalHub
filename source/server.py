@@ -1589,6 +1589,10 @@ def bench_models(models):
     """Короткий бенчмарк: скорость, JSON, иголка, русский. Без скачиваний."""
     out = []
     for name in models:
+        low = name.lower()
+        if "embed" in low or low.startswith("bge-") or low.startswith("bge:"):
+            out.append({"model": name, "skipped": "embedding"})
+            continue
         try:
             t0 = time.time()
             sp = http_json(ollama_url("/api/generate"), {

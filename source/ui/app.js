@@ -334,6 +334,7 @@
     const vram = (hw.gpu && hw.gpu.vram_mb) || 0;
     let rows = '';
     (b.results || []).forEach(function (r) {
+      if (r.skipped) { rows += '<tr><td>' + esc(r.model) + '</td><td colspan="4">эмбеддинги — не тестируются</td></tr>'; return; }
       if (r.error) { rows += '<tr><td>' + esc(r.model) + '</td><td colspan="4">' + esc(r.error) + '</td></tr>'; return; }
       rows += '<tr><td>' + esc(r.model) + '</td><td>' + r.tok_s + '</td><td>' +
         (r.json_ok ? 'да' : 'нет') + '</td><td>' + (r.needle_ok ? 'да' : 'нет') +
