@@ -362,6 +362,7 @@
                 <option value="ink">Чернила</option>
               </select>
             </label>
+            <button type="button" id="lesson-theme-open" class="ghost">Темы</button>
             <button id="lesson-close" class="ghost lesson-close" title="Закрыть (Esc)">✕</button>
           </div>
         </div>
@@ -424,6 +425,13 @@
   </section>
 
 </main>
+
+<div class="theme-gallery" id="theme-gallery" hidden>
+  <div class="theme-gallery-card">
+    <div class="theme-gallery-head"><b>Темы урока</b><button type="button" class="ghost" id="theme-gallery-close">Закрыть</button></div>
+    <div class="theme-gallery-grid" id="theme-gallery-grid"></div>
+  </div>
+</div>
 
 <div class="onboarding" id="onboarding" hidden>
   <div class="ob-card">

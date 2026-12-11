@@ -649,3 +649,13 @@ body.modal-open{overflow:hidden}
   #lesson-view .lesson-modal-head{flex-wrap:wrap;gap:6px;padding-inline:14px}
   #lesson-view .lesson-window-actions{width:100%;justify-content:space-between}
 }
+
+/* Галерея тем урока */
+.theme-gallery{position:fixed;inset:0;z-index:95;background:#000a;display:flex;align-items:center;justify-content:center;padding:18px}
+.theme-gallery-card{width:min(900px,96vw);max-height:92vh;overflow:auto;background:#0b121b;border:1px solid #22344a;border-radius:12px;padding:14px}
+.theme-gallery-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.theme-gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.theme-card{display:flex;flex-direction:column;gap:6px;padding:6px;background:#0f1620;border:1px solid #22344a;border-radius:8px;color:#c7d7e6;text-align:left}
+.theme-card:hover{border-color:var(--acc)}
+.theme-card img{width:100%;height:auto;border-radius:5px;display:block}
+.theme-card span{font-size:12px;padding:0 2px}

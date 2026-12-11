@@ -1879,6 +1879,36 @@
     $('#c-preview').textContent = state.study.override || buildPrompt() || 'Заполните поля — промт соберётся здесь.';
   }
 
+  const LESSON_THEMES = [
+    { id: 'retro', name: 'Ретро 98', img: 'img/themes/01-retro.png' },
+    { id: 'windows', name: 'Windows · тёмная', img: 'img/themes/02-windows.png' },
+    { id: 'paper', name: 'Тёплая бумага', img: 'img/themes/03-paper.png' },
+    { id: 'studio', name: 'Светлая студия', img: 'img/themes/04-studio.png' },
+    { id: 'graphite', name: 'Графит', img: 'img/themes/05-graphite.png' },
+    { id: 'fjord', name: 'Северный зелёный', img: 'img/themes/06-fjord.png' },
+    { id: 'lab', name: 'Лаборатория', img: 'img/themes/07-lab.png' },
+    { id: 'ink', name: 'Чернила', img: 'img/themes/08-ink.png' },
+  ];
+
+  function openThemeGallery() {
+    const grid = $('#theme-gallery-grid');
+    const picker = $('#lesson-theme');
+    grid.innerHTML = LESSON_THEMES.map((t) =>
+      '<button type="button" class="theme-card" data-theme="' + esc(t.id) + '">' +
+      '<img src="' + esc(t.img) + '" alt="' + esc(t.name) + '" loading="lazy">' +
+      '<span>' + esc(t.name) + '</span></button>').join('');
+    grid.querySelectorAll('.theme-card').forEach((b) => {
+      b.addEventListener('click', () => {
+        const id = b.getAttribute('data-theme');
+        picker.value = id;
+        $('#lesson-view').dataset.theme = id;
+        store.set('lessonTheme', id);
+        $('#theme-gallery').hidden = true;
+      });
+    });
+    $('#theme-gallery').hidden = false;
+  }
+
   function bindLessonTheme() {
     const picker = $('#lesson-theme');
     const lesson = $('#lesson-view');
@@ -1890,6 +1920,14 @@
     picker.addEventListener('change', () => {
       lesson.dataset.theme = picker.value;
       store.set('lessonTheme', picker.value);
+    });
+    const open = $('#lesson-theme-open');
+    if (open) open.addEventListener('click', openThemeGallery);
+    const close = $('#theme-gallery-close');
+    if (close) close.addEventListener('click', () => { $('#theme-gallery').hidden = true; });
+    const gallery = $('#theme-gallery');
+    if (gallery) gallery.addEventListener('click', (e) => {
+      if (e.target === gallery) gallery.hidden = true;
     });
   }
 

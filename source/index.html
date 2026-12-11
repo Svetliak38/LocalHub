@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LocalHub — локальный мост</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <span class="logo"></span>
+    <span class="brand-name">LocalHub</span>
+    <span class="brand-sub">мост к локальным моделям</span>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="menu-toggle" id="menu-toggle" title="Настройки чата">☰</button>
+    <button data-tab="chat" class="active">Чат</button>
+    <button data-tab="panel">Панель</button>
+    <button data-tab="image">Картинки</button>
+    <button data-tab="tasks">Задачи</button>
+    <button data-tab="study">Учёба</button>
+  </nav>
+  <label class="skin-picker">Скин
+    <select id="skin-select" disabled>
+      <option value="classic">Классический</option>
+      <option value="graphite">Графит</option>
+    <option value="nord">Северный</option>
+    <option value="sepia">Сепия</option>
+    </select>
+  </label>
+</header>
+
+<main id="main">
+
+  <!-- ================= ЧАТ ================= -->
+  <section id="tab-chat" class="tab active chat-layout">
+    <aside class="side">
+      <label class="field">Модель
+        <select id="chat-model"></select>
+      </label>
+      <button type="button" id="models-manage" class="ghost">＋ Установить модель</button>
+      <div class="hint" id="chat-model-hint"></div>
+      <div class="reco" id="chat-reco" hidden></div>
+
+      <label class="field">Режим
+        <select id="chat-mode">
+          <option value="work">Работа — по делу, ФАКТ / ГИПОТЕЗА</option>
+          <option value="code">Код — ревью, правки, разбор</option>
+          <option value="tutor">Наставник — учит практикой</option>
+          <option value="report">Отчёт — Итог / Факты / Проблемы</option>
+          <option value="free">Свободный разговор</option>
+          <option value="text">Текст — выжимка, переписать короче</option>
+          <option value="arch">Архитектура — второе мнение, возражения</option>
+          <option value="deep">Глубокий разбор — длинный документ</option>
+          <option value="math">Математика и код-задачи — считает, а не угадывает</option>
+          <option value="custom">Свой системный промт</option>
+        </select>
+      </label>
+
+      <details class="chat-settings" id="chat-settings" open>
+        <summary>Параметры модели</summary>
+        <div class="chat-settings-fields">
+          <label class="field">Системный промт
+            <textarea id="chat-system" rows="9" spellcheck="false"></textarea>
+          </label>
+
+          <div class="field row">
+            <span>Температура</span>
+            <input id="chat-temp" type="range" min="0" max="1.5" step="0.1" value="0.3">
+            <span class="mono" id="chat-temp-val">0.3</span>
+          </div>
+
+          <div class="field row">
+            <span>Контекст</span>
+            <select id="chat-ctx" class="grow">
+              <option value="4096">4 096</option>
+              <option value="8192" selected>8 192</option>
+              <option value="16384">16 384</option>
+              <option value="32768">32 768</option>
+            </select>
+          </div>
+
+          <label class="check"><input type="checkbox" id="chat-think"> Думать (thinking-модели)</label>
+        </div>
+      </details>
+
+      <div class="side-btns">
+        <button id="chat-clear" class="ghost">Очистить</button>
+        <button id="chat-save" class="ghost">В файл</button>
+        <button id="chat-unload" class="ghost" title="Выгрузить все модели из видеопамяти">Выгрузить</button>
+      </div>
+    </aside>
+
+    <div class="chat-main">
+      <div class="log-wrap">
+      <div class="log" id="chat-log"></div>
+      <div class="scroller" id="scroller">
+        <button id="scroll-top" title="В начало переписки">↑</button>
+        <button id="scroll-bottom" title="К последнему ответу">↓</button>
+      </div>
+      <button class="new-pill" id="new-pill" hidden>новое ниже ↓</button>
+      <div class="empty" id="chat-empty">
+        <h3>Локальная модель на связи</h3>
+        <p>Всё считается на этой машине: бесплатно, приватно, без интернета.
+           Ответ — гипотеза, а не факт: проверяйте по коду и логам.</p>
+        <p class="muted">Скриншот или файл можно вставить прямо сюда: <b>Ctrl+V</b>
+           (снимок экрана — Win+Shift+S) или перетащить мышью. Картинки понимают qwen3.5:9b, gemma4:12b, gemma4:26b и qwen4.</p>
+        <div class="samples">
+          <button data-sample="Объясни разницу между asyncio.gather и asyncio.TaskGroup на примере">чем gather отличается от TaskGroup</button>
+          <button data-sample="Вот лог. Найди причину ошибки и предложи одну проверку:">разобрать лог</button>
+          <button data-sample="Отрефактори этот код минимальным диффом и объясни каждое изменение:">рефакторинг</button>
+          <button data-sample="Придумай 5 заданий по Python для практики, от простого к сложному">задания для практики</button>
+        </div>
+      </div>
+      </div>
+
+      <form class="composer" id="chat-form">
+        <div class="attachments" id="chat-files"></div>
+        <textarea id="chat-input" rows="1" placeholder="Вопрос…  Enter — отправить, Shift+Enter — перенос строки"></textarea>
+        <div class="composer-bar">
+          <label class="file-btn" title="Текст целиком или картинка (картинки понимают qwen3.5:9b, gemma4:12b, qwen4)">
+            <input type="file" id="chat-file" accept="image/*,.txt,.md,.py,.js,.ts,.json,.ps1,.cmd,.log,.yaml,.yml,.ini,.csv,.html,.css,.cs" multiple hidden>+ файл / картинка
+          </label>
+          <span class="composer-note" id="chat-note"></span>
+          <button type="button" id="chat-stop" class="danger" hidden>Стоп</button>
+          <button type="submit" id="chat-send">Отправить</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ================= ПАНЕЛЬ ================= -->
+  <section id="tab-panel" class="tab panel-layout">
+    <div class="panel-top">
+      <label class="field">Один вопрос — несколько моделей сразу
+        <textarea id="panel-q" rows="3" placeholder="Например: какие 3 риска в этом решении? Укажи, что проверить."></textarea>
+      </label>
+      <div class="chips" id="panel-models"></div>
+      <label class="field row" for="panel-profile">
+        <span>Профиль опроса</span>
+        <select id="panel-profile" class="grow">
+          <option value="standard">Независимые ответы</option>
+          <option value="analysis">Анализ с взаимным ревью</option>
+        </select>
+      </label>
+      <p class="hint" id="panel-progress" role="status" hidden></p>
+      <div class="panel-actions">
+        <label class="check"><input type="checkbox" id="panel-seq"> по очереди (экономнее по VRAM)</label>
+        <span class="grow"></span>
+        <button id="panel-save" class="ghost">Сохранить .md</button>
+        <button id="panel-synth" class="ghost" title="Отдать все ответы одной модели и попросить найти расхождения">Сводка расхождений</button>
+        <button id="panel-run">Спросить всех</button>
+      </div>
+    </div>
+    <div class="panel-grid" id="panel-grid">
+      <div class="empty pad">
+        <h3>Панель моделей</h3>
+        <p>Выберите 2–3 модели. Смысл не в «правильном» ответе, а в расхождении между ними:
+           там, где модели спорят, и лежит неясность задачи.</p>
+        <p class="warn-text">Две крупные модели одновременно не помещаются в 16 ГБ VRAM — будет медленно.
+           Для панели хватает gemma4:12b + qwen3.5:9b.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= КАРТИНКИ ================= -->
+  <section id="tab-image" class="tab image-layout">
+    <aside class="side">
+      <div class="banner" id="img-banner" hidden></div>
+      <label class="field">Что нарисовать (по-русски)
+        <textarea id="img-brief" rows="4" placeholder="Тёмный минималистичный логотип: щит и молния, два цвета, без текста"></textarea>
+      </label>
+      <label class="check"><input type="checkbox" id="img-enhance" checked> Промт пишет локальная модель</label>
+      <div class="field row">
+        <span>Промтер</span>
+        <select id="img-model" class="grow"></select>
+      </div>
+      <label class="field">Промт для SD (английский)
+        <textarea id="img-prompt" rows="4" spellcheck="false"></textarea>
+      </label>
+
+      <div class="field">Картинка-основа (необязательно)
+        <div class="init-drop" id="img-init-drop">Перетащите картинку сюда<br><span class="muted">или Ctrl+V, или клик</span></div>
+        <div class="init-preview" id="img-init-preview" hidden>
+          <img id="img-init-img" alt="основа">
+          <button type="button" id="img-init-clear" title="убрать">×</button>
+        </div>
+        <input type="file" id="img-init-file" accept="image/*" hidden>
+      </div>
+      <div class="field row" id="img-denoise-row" hidden>
+        <span>Сила изменения</span>
+        <input id="img-denoise" type="range" min="0.2" max="0.95" step="0.05" value="0.6">
+        <span class="mono" id="img-denoise-val">0.6</span>
+      </div>
+      <div class="field row">
+        <span>ComfyUI</span>
+        <input id="img-comfy-cmd" class="grow" placeholder="C:\AI\ComfyUI\run.cmd — команда запуска">
+        <button type="button" id="img-comfy-start" class="ghost" title="Запустить ComfyUI">запустить</button>
+      </div>
+      <div class="grid2">
+        <label class="field">Чекпоинт<select id="img-ckpt"></select></label>
+        <label class="field">Размер<select id="img-size"><option>512</option><option>768</option><option selected>1024</option></select></label>
+      </div>
+      <div class="hint" id="img-hint"></div>
+      <div class="grid2">
+        <label class="field">Шаги<input id="img-steps" type="number" min="1" max="60" value="6"></label>
+        <label class="field">CFG<input id="img-cfg" type="number" min="0" max="20" step="0.5" value="2"></label>
+        <label class="field">Сэмплер<select id="img-sampler"></select></label>
+        <label class="field">Seed<input id="img-seed" type="number" placeholder="случайный"></label>
+      </div>
+      <button id="img-run" class="wide">Нарисовать</button>
+      <div class="hint" id="img-state"></div>
+    </aside>
+    <div class="gallery" id="img-gallery">
+      <div class="empty pad">
+        <h3>Галерея</h3>
+        <p>Картинки рисует ComfyUI локально. Нажмите «Нарисовать» — результат появится здесь
+           и сохранится в <code>data\images</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ЗАДАЧИ ================= -->
+  <section id="tab-tasks" class="tab tasks-layout">
+    <aside class="side">
+      <div class="hint">Задачи идут по расписанию, пока запущен LocalHub. Отчёт каждой
+        сохраняется в <code>data\reports</code>. Если компьютер был выключен в момент
+        запуска — задача догонит в тот же день.</div>
+      <div class="hint"><b>Модель ничего не выполняет.</b> Она читает вывод команды и пишет
+        отчёт; всё, что требует действия, помечается «требует вашего решения».</div>
+      <div id="task-list" class="task-list"></div>
+      <button id="task-new" class="ghost wide">＋ Новая задача</button>
+      <div class="row-btns">
+        <button id="task-export" class="ghost grow">Выгрузить</button>
+        <button id="task-import" class="ghost grow">Загрузить</button>
+        <input type="file" id="task-file" accept=".json,application/json" hidden>
+      </div>
+    </aside>
+
+    <div class="tasks-main">
+      <div class="task-editor">
+        <div class="row">
+          <input id="task-name" class="grow" placeholder="Имя задачи: «VPS — службы и логи»">
+          <label class="check"><input type="checkbox" id="task-enabled"> включена</label>
+        </div>
+        <div class="field row">
+          <span>Расписание</span>
+          <select id="task-kind" class="grow">
+            <option value="manual">разово (только вручную)</option>
+            <option value="daily">каждый день в</option>
+            <option value="every">каждые N минут</option>
+          </select>
+          <input id="task-time" type="time" value="09:00">
+          <input id="task-every" type="number" min="5" value="60" hidden>
+        </div>
+        <label class="field">Команда (PowerShell)
+          <textarea id="task-cmd" rows="4" spellcheck="false"
+            placeholder="ssh -o BatchMode=yes root@host &quot;uptime; systemctl --failed --no-pager&quot;"></textarea>
+        </label>
+        <div class="field row">
+          <span>Модель</span>
+          <select id="task-model" class="grow"></select>
+          <span class="hint">таймаут, с</span>
+          <input id="task-timeout" type="number" min="10" max="900" value="120">
+        </div>
+        <label class="field">Что проверить (подсказка модели)
+          <textarea id="task-prompt" rows="2" placeholder="Сервер X, службы A и B. Оцени, живы ли и нет ли новых ошибок."></textarea>
+        </label>
+        <div class="row-btns">
+          <button id="task-save">Сохранить</button>
+          <button id="task-run" class="ghost">Запустить сейчас</button>
+          <button id="task-discuss" class="ghost">Обсудить отчёт</button>
+          <button id="task-delete" class="ghost">Удалить</button>
+          <span class="grow"></span>
+          <span id="task-status" class="hint"></span>
+        </div>
+      </div>
+
+      <div class="report-row">
+        <div class="task-report" id="task-report">
+          <div class="empty pad">
+            <h3>Отчёт</h3>
+            <p>Выберите задачу слева и нажмите «Запустить сейчас» — или дождитесь её времени.
+               Отчёт пишется локальной моделью по канону: Итог → Факты → Проблемы → Что делать.</p>
+          </div>
+        </div>
+
+        <aside class="task-chat" id="task-chat" hidden>
+          <div class="tc-head">
+            <span>Обсуждение отчёта</span>
+            <button id="tc-close" title="Закрыть">×</button>
+          </div>
+          <div class="tc-log" id="tc-log"></div>
+          <form class="tc-form" id="tc-form">
+            <textarea id="tc-input" rows="2" placeholder="Спросить по отчёту… Enter — отправить"></textarea>
+            <button id="tc-send" title="Отправить">→</button>
+          </form>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= УЧЁБА ================= -->
+  <section id="tab-study" class="tab study-layout">
+    <div class="study-left">
+    <div class="card" id="prompt-builder">
+      <div class="card-head">
+        <h2>Конструктор промта</h2>
+        <button type="button" class="ghost" id="prompt-toggle">Развернуть</button>
+      </div>
+      <div id="prompt-builder-body" hidden>
+      <p class="muted">Соберите промт из частей — так модель реже угадывает, а вы видите, из чего складывается ответ.</p>
+      <label class="field">Роль<textarea id="c-role" rows="2" placeholder="Ты ревьюер Python-кода и объясняешь сухо, с примерами"></textarea></label>
+      <label class="field">Задача<textarea id="c-task" rows="2" placeholder="Найти три причины, почему тест падает"></textarea></label>
+      <label class="field">Контекст<textarea id="c-context" rows="3" placeholder="Вставьте код, лог, требования — всё, что модель должна знать"></textarea></label>
+      <label class="field">Формат ответа<textarea id="c-format" rows="2" placeholder="Списком: пункт — доказательство — что проверить"></textarea></label>
+      <label class="field">Ограничения<textarea id="c-limit" rows="2" placeholder="Не предлагай новый фреймворк. Только минимальный диф"></textarea></label>
+      <pre class="preview" id="c-preview"></pre>
+      <div class="row-btns">
+        <button id="c-improve" class="ghost">Улучшить моделью</button>
+        <button id="c-copy" class="ghost">Копировать</button>
+        <button id="c-send">В чат</button>
+        <span class="grow"></span>
+        <button id="study-export" class="ghost" title="Сохранить в файл">Выгрузить</button>
+        <button id="study-import" class="ghost" title="Загрузить из файла">Загрузить</button>
+        <input type="file" id="study-file" accept=".json,application/json" hidden>
+      </div>
+      </div>
+    </div>
+
+    <div class="card courses-card">
+      <h2>Курсы</h2>
+      <p class="muted">Готовые уроки: теория, практика, вопрос на проверку. Модель разбирает урок и задаёт свои вопросы.</p>
+      <label class="field">Курс<select id="course-select"></select></label>
+      <div class="hint" id="course-note"></div>
+      <div class="lesson-list" id="lesson-list"></div>
+      <div class="row-btns course-actions">
+        <button id="course-import" class="ghost">Добавить уроки (.json)</button>
+        <button id="course-export" class="ghost">Скачать пакет</button>
+        <button id="course-delete" class="ghost danger">Удалить курс</button>
+        <input type="file" id="course-file" accept=".json,application/json" hidden>
+      </div>
+      <div class="hint">Новые уроки с новыми id добавятся, существующие обновятся. Прогресс сохраняется.</div>
+      <div class="lesson-view" id="lesson-view" hidden>
+        <div class="lesson-modal-head">
+          <div class="lesson-head">
+            <b id="lesson-title"></b>
+            <span class="muted" id="lesson-progress"></span>
+          </div>
+          <div class="lesson-window-actions">
+            <label class="lesson-theme-picker">Тема
+              <select id="lesson-theme" disabled>
+                <option value="windows">Windows · тёмная</option>
+                <option value="retro">Ретро 98</option>
+                <option value="paper">Тёплая бумага</option>
+                <option value="studio">Светлая студия</option>
+                <option value="graphite">Графит</option>
+                <option value="fjord">Северный зелёный</option>
+                <option value="lab">Лаборатория</option>
+                <option value="ink">Чернила</option>
+              </select>
+            </label>
+            <button type="button" id="lesson-theme-open" class="ghost">Темы</button>
+            <button id="lesson-close" class="ghost lesson-close" title="Закрыть (Esc)">✕</button>
+          </div>
+        </div>
+        <div class="lesson-body">
+          <div class="lesson-meta" id="lesson-meta"></div>
+          <div class="lesson-goal" id="lesson-goal"></div>
+          <div class="lesson-why" id="lesson-why" hidden></div>
+          <div class="lesson-terms" id="lesson-terms" hidden></div>
+          <div class="lesson-theory" id="lesson-theory"></div>
+          <div class="lesson-chat" id="lesson-chat">
+            <div class="lesson-chat-head"><b>Диалог с моделью</b>
+              <span class="muted">локальная модель · спроси по ходу урока</span></div>
+            <div class="lesson-chat-prompts" id="lesson-chat-prompts"></div>
+            <div class="lesson-chat-log" id="lesson-chat-log"></div>
+            <div class="lesson-chat-input">
+              <textarea id="lesson-chat-text" rows="2" placeholder="Спроси модель о том, что сейчас разбираешь…"></textarea>
+              <button id="lesson-chat-send" class="ghost">Отправить</button>
+            </div>
+          </div>
+          <div class="lesson-block"><b>Практика</b><div id="lesson-practice"></div></div>
+          <div class="lesson-mistakes" id="lesson-mistakes" hidden></div>
+          <div class="lesson-case" id="lesson-case" hidden></div>
+          <div class="lesson-interview" id="lesson-interview" hidden></div>
+          <div class="lesson-block"><b>Проверь себя</b><div id="lesson-check"></div></div>
+          <div class="lesson-next" id="lesson-next" hidden></div>
+          <div class="task-box" id="lesson-answer" hidden></div>
+        </div>
+        <div class="lesson-foot">
+          <div class="row-btns">
+            <button id="lesson-ask" class="ghost">Разобрать с моделью</button>
+            <button id="lesson-done" class="ghost">Готово ✓</button>
+            <span class="grow"></span>
+            <button id="lesson-next-btn" class="ghost">Следующий урок →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    </div>
+
+    <div class="study-right">
+    <div class="card trainer-card">
+      <h2>Тренажёр</h2>
+      <p class="muted">Модель даёт одно задание и проверяет ваш ответ. Практика, а не лекция.</p>
+      <div class="field row">
+        <input id="t-topic" class="grow" placeholder="Тема: Python, asyncio, промты, git…">
+        <select id="t-level">
+          <option value="новичок">новичок</option>
+          <option value="средний" selected>средний</option>
+          <option value="продвинутый">продвинутый</option>
+        </select>
+      </div>
+      <button id="t-task" class="wide">Дай задание</button>
+      <div class="task-box" id="t-taskbox" hidden></div>
+      <label class="field">Мой ответ<textarea id="t-answer" rows="6" placeholder="Напишите решение или объяснение…"></textarea></label>
+      <button id="t-check" class="wide" disabled>Проверить</button>
+      <div class="verdict" id="t-verdict" hidden></div>
+    </div>
+
+    </div>
+  </section>
+
+</main>
+
+<div class="theme-gallery" id="theme-gallery" hidden>
+  <div class="theme-gallery-card">
+    <div class="theme-gallery-head"><b>Темы урока</b><button type="button" class="ghost" id="theme-gallery-close">Закрыть</button></div>
+    <div class="theme-gallery-grid" id="theme-gallery-grid"></div>
+  </div>
+</div>
+
+<div class="onboarding" id="onboarding" hidden>
+  <div class="ob-card">
+    <div class="ob-top"><b>LocalHub · первый старт</b>
+      <button type="button" class="ghost" id="ob-skip">Настрою сам</button></div>
+    <div id="ob-body"></div>
+  </div>
+</div>
+
+<footer class="statusbar" id="statusbar">
+  <div class="status" id="status"></div>
+</footer>
+
+<div class="toast" id="toast" hidden></div>
+<div class="side-backdrop" id="side-backdrop"></div>
+<div class="crash" id="crash" hidden></div>
+
+<script src="courses.js"></script>
+<script src="courses.pilot.js"></script>
+<script src="courses.update.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
